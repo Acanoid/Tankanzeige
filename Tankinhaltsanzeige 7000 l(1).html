@@ -1,0 +1,323 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Tankinhaltsanzeige 7000 l</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: Messuhr links, Tankschnitt und Seitenansicht rechts; Eingabe oben. Gleiche Höhenskala in beiden Tankgrafiken. */
+:root {
+  --bg: #eceae4;
+  --panel: #f7f6f2;
+  --fg: #1d2326;
+  --muted: #5d6669;
+  --line: #cfccc2;
+  --accent: #1f5fa8;      /* Inhalt-Skala, Eingabe */
+  --oil: #c47a14;          /* Heizöl */
+  --oil-soft: #e9b25a;
+  --tank-wall: #2b3236;
+  --face: #fbfbf8;         /* Zifferblatt bleibt hell */
+  --face-ink: #1b1b1b;
+  --face-blue: #1e5fae;
+  --hub: #d8282a;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Barlow", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14181a; --panel: #1d2326; --fg: #eceae4; --muted: #9aa3a6; --line: #343d41;
+    --accent: #6aa7ec; --oil: #d98f26; --oil-soft: #f0b95f; --tank-wall: #b9c1c4;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14181a; --panel: #1d2326; --fg: #eceae4; --muted: #9aa3a6; --line: #343d41;
+  --accent: #6aa7ec; --oil: #d98f26; --oil-soft: #f0b95f; --tank-wall: #b9c1c4;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 20px; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: 2rem; letter-spacing: .01em; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 2px 0 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+
+.controls { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
+.in-row { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; }
+label.big { display: flex; align-items: baseline; gap: 8px; }
+#cm, #pct {
+  font-family: var(--font-display); font-weight: 600; font-size: 2.6rem; width: 7.5ch; min-width: 7.5ch; text-align: right;
+  background: var(--bg); color: var(--fg); border: 2px solid var(--accent); border-radius: 8px; padding: 2px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.unit { font-family: var(--font-display); font-size: 1.5rem; color: var(--muted); }
+#slider { flex: 1 1 240px; min-width: 0; accent-color: var(--accent); height: 28px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chips span.cap { color: var(--muted); font-size: .9rem; margin-right: 4px; }
+button.chip, button.seg {
+  font: 600 1rem var(--font-body); color: var(--fg); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 12px; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+button.chip:hover, button.seg:hover { border-color: var(--accent); }
+button.seg[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.segs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.segs .cap { color: var(--muted); font-size: .9rem; margin-right: 4px; }
+
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.ro { border-top: 3px solid var(--line); padding-top: 8px; }
+.ro.vol { border-color: var(--accent); }
+.ro.hgt { border-color: var(--fg); }
+.ro.ltr { border-color: var(--oil); }
+.ro .k { color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
+.ro .v { font-family: var(--font-display); font-weight: 600; font-size: 2.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ro .v small { font-size: 1.1rem; color: var(--muted); font-weight: 500; }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 760px) { .stage { grid-template-columns: minmax(0,1fr); } }
+.gauge-box { padding: 12px; }
+.gauge-box svg { display: block; width: 100%; height: auto; max-width: 520px; margin: 0 auto; }
+.tanks { display: grid; gap: 14px; }
+.tanks h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; margin: 0 0 6px; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.tank-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 440px; margin: 0 auto; }
+.tank-pair svg { width: 100%; height: auto; display: block; }
+.note { color: var(--muted); font-size: .88rem; line-height: 1.5; max-width: 70ch; }
+.needle, .oilrect { transition: transform .5s cubic-bezier(.3,.7,.3,1), y .5s, height .5s; }
+@media (prefers-reduced-motion: reduce) { .needle, .oilrect { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Tankinhaltsanzeige 7000 l</h1>
+    <p class="sub">Liegender Stahltank, Ø 1600 mm, 3740 mm lang. Peilstab-Zentimeter eingeben, Füllstand in % und Liter ablesen.</p>
+  </header>
+
+  <section class="panel controls" aria-label="Eingabe">
+    <div class="in-row">
+      <label class="big" for="cm"><span class="unit">Peilung</span>
+        <input id="cm" type="number" min="0" max="160" step="0.5" value="75" inputmode="decimal"><span class="unit">cm</span></label>
+      <input id="slider" type="range" min="0" max="160" step="0.5" value="75" aria-label="Füllhöhe in Zentimetern">
+    </div>
+    <div class="in-row">
+      <label class="big" for="pct"><span class="unit">Füllhöhe</span>
+        <input id="pct" class="numin" type="number" min="0" max="100" step="0.5" value="47" inputmode="decimal"><span class="unit">%</span></label>
+      <span class="note">Peilung und Füllhöhe sind gekoppelt: 160 cm = 100 % auf der schwarzen Skala.</span>
+    </div>
+    <div class="chips" id="chips"><span class="cap">Direkt zu Füllhöhe</span></div>
+    <div class="segs"><span class="cap">100 % entspricht</span>
+      <button class="seg" id="b7000" aria-pressed="true" type="button">Nenninhalt 7000 l</button>
+      <button class="seg" id="bmax" aria-pressed="false" type="button">Tabellenmaximum 6888 l</button>
+    </div>
+    <div class="readouts">
+      <div class="ro hgt"><div class="k">Füllhöhe</div><div class="v" id="rHp">–</div></div>
+      <div class="ro vol"><div class="k">Inhalt</div><div class="v" id="rVp">–</div></div>
+      <div class="ro ltr"><div class="k">Menge</div><div class="v" id="rL">–</div></div>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="panel gauge-box">
+      <svg id="gauge" viewBox="0 0 400 400" role="img" aria-label="Messuhr mit Füllhöhen-Skala und Inhalts-Skala">
+        <rect x="4" y="4" width="392" height="392" rx="14" fill="#fbfbf8" stroke="#9aa3a6" stroke-width="2"/>
+        <g id="ticksOuter"></g>
+        <g id="ticksInner"></g>
+        <text x="200" y="262" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="600" font-size="15" fill="#1e5fae" letter-spacing="1">INHALT %</text>
+        <text x="200" y="372" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="600" font-size="15" fill="#1b1b1b" letter-spacing="1">FÜLLHÖHE % (Ø 160 cm)</text>
+        <text x="200" y="345" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="500" font-size="14" fill="#5d6669" letter-spacing="1">7000 L · DIN 6608</text>
+        <g id="needle" class="needle" style="transform: translate(200px,185px) rotate(-135deg)">
+          <polygon points="0,-146 4.5,-12 -4.5,-12" fill="#111"/>
+          <polygon points="-5,0 5,0 3,34 -3,34" fill="#111"/>
+        </g>
+        <circle cx="200" cy="185" r="29" fill="#d8282a"/>
+        <circle cx="200" cy="185" r="29" fill="none" stroke="#a31b1d" stroke-width="2"/>
+        <path d="M180 178 Q200 168 220 178" stroke="#a31b1d" stroke-width="2" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="panel tanks">
+      <div>
+        <h2>Tank-Querschnitt und Seitenansicht</h2>
+        <div class="tank-pair">
+          <svg id="tankCircle" viewBox="0 0 400 220" role="img" aria-label="Querschnitt des Tanks mit Füllstand"></svg>
+          <svg id="tankSide" viewBox="0 0 400 220" role="img" aria-label="Seitenansicht des Tanks mit Füllstand"></svg>
+        </div>
+      </div>
+      <p class="note">Die gestrichelten Linien liegen auf der schwarzen Skala bei 10 %, 20 % bis 90 % Füllhöhe, mit Peilhöhe in cm und dem zugehörigen Inhalt in %. Wegen der runden Form wächst der Inhalt nicht gleichmäßig mit der Höhe: Die ersten 10 % Füllhöhe (16 cm) entsprechen nur etwa 5 % Inhalt, der Schritt von 40 % auf 50 % Füllhöhe dagegen etwa 13 %. Deshalb zeigt die Messuhr außen die Füllhöhe in % und innen in Blau den Inhalt in %. Die Seitenansicht ist verkürzt gezeichnet.</p>
+    </div>
+  </section>
+
+  <p class="note">Grundlage ist die Peiltabelle des Stahltanks nach DIN 6608/6616 (Nenninhalt 7000 l, Ø 1600 mm, Länge 3740 mm), zwischen den Zentimeterwerten linear interpoliert. Der Tabellenwert für 160 cm ist mit 6888 l abgeschätzt. Die Tabelle ist rechnerisch ermittelt und nicht für amtliche Zwecke geeignet, Abweichungen bis 6 % sind möglich.</p>
+</div>
+
+<script>
+(function () {
+  var T = [0,
+    5.5,15.4,28.3,43.6,60.9,80.0,100.8,123.1,146.7,171.7,
+    198.0,225.4,254.0,283.6,314.2,345.9,378.5,412.0,446.4,481.6,
+    517.6,554.5,592.1,630.5,669.5,709.3,749.8,790.9,832.6,875.0,
+    918.0,961.5,1005.6,1050.3,1095.5,1141.2,1187.5,1234.2,1281.4,1329.0,
+    1377.1,1425.6,1474.6,1523.9,1573.7,1623.8,1674.3,1725.1,1776.3,1827.8,
+    1879.6,1931.8,1984.2,2036.9,2089.9,2143.2,2196.6,2250.4,2304.3,2358.5,
+    2412.9,2467.5,2522.2,2577.1,2632.2,2687.4,2742.8,2798.3,2853.9,2909.7,
+    2965.5,3021.4,3077.4,3133.5,3189.6,3245.8,3302.0,3358.2,3414.4,3470.7,
+    3526.9,3583.1,3639.3,3695.5,3751.6,3807.7,3863.7,3919.6,3975.4,4031.2,
+    4086.8,4142.3,4197.7,4252.9,4308.0,4362.9,4417.7,4472.2,4526.6,4580.8,
+    4634.7,4688.5,4741.9,4795.2,4848.2,4900.9,4953.3,5005.5,5057.3,5108.8,
+    5160.0,5210.8,5261.3,5311.4,5361.2,5410.5,5459.5,5508.0,5556.1,5603.7,
+    5650.9,5697.6,5743.9,5789.6,5834.8,5879.5,5923.6,5967.1,6010.1,6052.5,
+    6094.2,6135.3,6175.8,6215.6,6254.6,6293.0,6330.6,6367.5,6403.5,6438.7,
+    6473.1,6506.6,6539.2,6570.9,6601.5,6631.1,6659.7,6687.1,6713.4,6738.4,
+    6762.0,6784.3,6805.1,6824.2,6841.5,6856.8,6869.7,6879.6,6885.1,6888];
+  var D = 160, LMAX = T[160], basis = 7000;
+  var NS = "http://www.w3.org/2000/svg";
+  function $(id) { return document.getElementById(id); }
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function litersAt(cm) {
+    cm = Math.max(0, Math.min(D, cm));
+    var i = Math.floor(cm); if (i >= D) return T[D];
+    return T[i] + (T[i + 1] - T[i]) * (cm - i);
+  }
+  function cmFor(L) {
+    if (L <= 0) return 0; if (L >= LMAX) return D;
+    var lo = 0, hi = D;
+    for (var n = 0; n < 40; n++) { var m = (lo + hi) / 2; if (litersAt(m) < L) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  function angle(hPct) { return -135 + 2.7 * hPct; }
+  function pol(r, a, cx, cy) { var t = a * Math.PI / 180; return [cx + r * Math.sin(t), cy - r * Math.cos(t)]; }
+  var CX = 200, CY = 185;
+
+  function fmt(n, d) { return n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+
+  function drawGauge() {
+    var go = $("ticksOuter"), gi = $("ticksInner");
+    go.innerHTML = ""; gi.innerHTML = "";
+    var p, a, q, r;
+    for (p = 0; p <= 100; p += 2) {
+      var major = p % 10 === 0; a = angle(p);
+      var o = pol(150, a, CX, CY), i = pol(major ? 130 : 140, a, CX, CY);
+      el("line", { x1: o[0], y1: o[1], x2: i[0], y2: i[1], stroke: "#1b1b1b", "stroke-width": major ? 4 : 2 }, go);
+      if (major) {
+        var l = pol(167, a, CX, CY);
+        var t = el("text", { x: l[0], y: l[1] + 6, "text-anchor": "middle", "font-family": "Barlow Condensed, sans-serif", "font-weight": 500, "font-size": 22, fill: "#1b1b1b" }, go);
+        t.textContent = p === 100 ? "100" : p;
+      }
+    }
+    // blaue Inhaltsskala: Position = Füllhöhe, bei der der Inhalt v % erreicht
+    var vmax = Math.floor(LMAX / basis * 100 / 5) * 5;
+    for (var v = 0; v <= vmax; v += 5) {
+      var h = cmFor(v / 100 * basis) / D * 100; a = angle(h);
+      var mj = v % 10 === 0;
+      var o2 = pol(120, a, CX, CY), i2 = pol(mj ? 102 : 110, a, CX, CY);
+      el("line", { x1: o2[0], y1: o2[1], x2: i2[0], y2: i2[1], stroke: "#1e5fae", "stroke-width": mj ? 3.5 : 1.8 }, gi);
+      if (mj && v > 0) {
+        var l2 = pol(88, a, CX, CY);
+        var t2 = el("text", { x: l2[0], y: l2[1] + 5, "text-anchor": "middle", "font-family": "Barlow Condensed, sans-serif", "font-weight": 500, "font-size": 17, fill: "#1e5fae" }, gi);
+        t2.textContent = v;
+      }
+    }
+    if (LMAX / basis * 100 < 99.5) { // Endmarke "voll" bei 160 cm
+      var ae = angle(100), oe = pol(120, ae, CX, CY), ie = pol(100, ae, CX, CY);
+      el("line", { x1: oe[0], y1: oe[1], x2: ie[0], y2: ie[1], stroke: "#1e5fae", "stroke-width": 3.5 }, gi);
+      var le = pol(86, ae, CX, CY);
+      var te = el("text", { x: le[0] + 3, y: le[1] + 5, "text-anchor": "middle", "font-family": "Barlow Condensed, sans-serif", "font-weight": 500, "font-size": 15, fill: "#1e5fae" }, gi);
+      te.textContent = fmt(LMAX / basis * 100, 1);
+    }
+  }
+
+  // Tankgrafiken, gleiche Höhenskala (1,25 px je cm)
+  var K = 1.25, TOP = 10, BOT = TOP + D * K;
+  function yAt(cm) { return BOT - cm * K; }
+  var oilC, oilS, surfC, surfS;
+  function drawTanks() {
+    var c = $("tankCircle"), s = $("tankSide"); c.innerHTML = ""; s.innerHTML = "";
+    // Querschnitt
+    var defs = el("defs", {}, c);
+    var cp = el("clipPath", { id: "clipC" }, defs); el("circle", { cx: 110, cy: TOP + 100, r: 100 }, cp);
+    el("circle", { cx: 110, cy: TOP + 100, r: 100, fill: "var(--bg)" }, c);
+    oilC = el("rect", { class: "oilrect", x: 0, y: BOT, width: 220, height: 0, fill: "var(--oil)", "clip-path": "url(#clipC)" }, c);
+    el("circle", { cx: 110, cy: TOP + 100, r: 100, fill: "none", stroke: "var(--tank-wall)", "stroke-width": 4 }, c);
+    // Seitenansicht
+    var defs2 = el("defs", {}, s);
+    var cp2 = el("clipPath", { id: "clipS" }, defs2); el("rect", { x: 10, y: TOP, width: 380, height: D * K, rx: 40 }, cp2);
+    el("rect", { x: 10, y: TOP, width: 380, height: D * K, rx: 40, fill: "var(--bg)" }, s);
+    oilS = el("rect", { class: "oilrect", x: 0, y: BOT, width: 400, height: 0, fill: "var(--oil)", "clip-path": "url(#clipS)" }, s);
+    el("rect", { x: 10, y: TOP, width: 380, height: D * K, rx: 40, fill: "none", stroke: "var(--tank-wall)", "stroke-width": 4 }, s);
+    // 10-%-Linien
+    for (var v = 10; v <= 90; v += 10) {
+      var cm = v / 100 * D, y = yAt(cm), ip = litersAt(cm) / basis * 100;
+      var dy = y - (TOP + 100), half = Math.sqrt(Math.max(0, 100 * 100 - dy * dy));
+      el("line", { x1: 110 - half, y1: y, x2: 110 + half, y2: y, stroke: "var(--fg)", "stroke-opacity": .55, "stroke-width": 1, "stroke-dasharray": "4 3" }, c);
+      el("line", { x1: 110 + half, y1: y, x2: 216, y2: y, stroke: "var(--muted)", "stroke-width": 1 }, c);
+      var t = el("text", { x: 220, y: y + 4, "font-size": 12, "font-family": "Barlow, sans-serif", fill: "var(--fg)", "font-weight": 600 }, c);
+      t.textContent = v + " % · " + fmt(cm, 0) + " cm · Inhalt " + fmt(ip, 1) + " %";
+      el("line", { x1: 14, y1: y, x2: 386, y2: y, stroke: "var(--fg)", "stroke-opacity": .55, "stroke-width": 1, "stroke-dasharray": "4 3" }, s);
+      var t2 = el("text", { x: 200, y: y - 3, "text-anchor": "middle", "font-size": 11, "font-family": "Barlow, sans-serif", fill: "var(--fg)", "fill-opacity": .8 }, s);
+      t2.textContent = v + " % Füllhöhe";
+    }
+    surfC = el("line", { class: "oilrect", x1: 0, x2: 0, y1: 0, y2: 0, stroke: "none" }, c);
+  }
+
+  function chips() {
+    var box = $("chips");
+    [].slice.call(box.querySelectorAll("button")).forEach(function (b) { box.removeChild(b); });
+    for (var v = 10; v <= 90; v += 10) {
+      (function (v) {
+        var b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = v + " %";
+        b.addEventListener("click", function () { set(v / 100 * D); });
+        box.appendChild(b);
+      })(v);
+    }
+  }
+
+  var cur = 75;
+  function set(cm) {
+    cm = Math.max(0, Math.min(D, cm)); cur = cm;
+    var L = litersAt(cm), vp = L / basis * 100, hp = cm / D * 100;
+    $("rHp").innerHTML = fmt(hp, 1) + "<small> %</small>";
+    $("rVp").innerHTML = fmt(vp, 1) + "<small> %</small>";
+    $("rL").innerHTML = fmt(L, 0) + "<small> l</small>";
+    $("slider").value = cm;
+    if (document.activeElement !== $("pct")) $("pct").value = Math.round(hp * 10) / 10;
+    if (document.activeElement !== $("cm")) $("cm").value = (Math.round(cm * 10) / 10);
+    $("needle").style.transform = "translate(" + CX + "px," + CY + "px) rotate(" + angle(hp) + "deg)";
+    var y = yAt(cm), h = cm * K;
+    oilC.setAttribute("y", y); oilC.setAttribute("height", h);
+    oilS.setAttribute("y", y); oilS.setAttribute("height", h);
+  }
+
+  $("cm").addEventListener("input", function (e) {
+    var v = parseFloat(String(e.target.value).replace(",", "."));
+    if (!isNaN(v)) set(v);
+  });
+  $("pct").addEventListener("input", function (e) {
+    var v = parseFloat(String(e.target.value).replace(",", "."));
+    if (!isNaN(v)) set(v / 100 * D);
+  });
+  $("pct").addEventListener("blur", function () { $("pct").value = Math.round(cur / D * 1000) / 10; });
+  $("cm").addEventListener("blur", function () { $("cm").value = Math.round(cur * 10) / 10; });
+  $("slider").addEventListener("input", function (e) { set(parseFloat(e.target.value)); });
+
+  function setBasis(b) {
+    basis = b;
+    $("b7000").setAttribute("aria-pressed", b === 7000);
+    $("bmax").setAttribute("aria-pressed", b !== 7000);
+    drawGauge(); drawTanks(); chips(); set(cur);
+  }
+  $("b7000").addEventListener("click", function () { setBasis(7000); });
+  $("bmax").addEventListener("click", function () { setBasis(LMAX); });
+
+  drawGauge(); drawTanks(); chips(); set(75);
+})();
+</script>
+
+</body></html>
